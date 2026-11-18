@@ -195,6 +195,11 @@ func Test_GetFSFromImage_layer_bytes_must_match_digest(t *testing.T) {
 					if err == nil {
 						t.Fatal("the image was extracted without an error, although its layer does not match the layer's digest")
 					}
+					// Any other error, such as one from the test registry,
+					// would not show that the layer was verified.
+					if !strings.Contains(err.Error(), "verifying layer 0") {
+						t.Fatalf("expected the verification of layer 0 to fail, got: %v", err)
+					}
 					t.Logf("extraction failed as expected: %v", err)
 					return
 				}
@@ -284,9 +289,14 @@ func serveImage(t *testing.T, layerMediaType types.MediaType, genuine, genuineTa
 	return strings.TrimPrefix(srv.URL, "http://"), manifestDigest
 }
 
+// layerEntry is an entry of a layer: a directory when dir is set, a symbolic
+// link to link when link is set, and a regular file with data otherwise. A
+// zero mode stands for 0755 for a directory and 0644 for a file.
 type layerEntry struct {
 	name string
 	dir  bool
+	link string
+	mode int64
 	data []byte
 }
 
@@ -299,19 +309,28 @@ func layerTar(t *testing.T, entries []layerEntry, extraZeroBlocks int) []byte {
 	var buf bytes.Buffer
 	tw := tar.NewWriter(&buf)
 	for _, e := range entries {
-		hdr := &tar.Header{Name: e.name, Uid: os.Getuid(), Gid: os.Getgid()}
-		if e.dir {
+		hdr := &tar.Header{Name: e.name, Uid: os.Getuid(), Gid: os.Getgid(), Mode: e.mode}
+		switch {
+		case e.dir:
 			hdr.Typeflag = tar.TypeDir
-			hdr.Mode = 0o755
-		} else {
+			if hdr.Mode == 0 {
+				hdr.Mode = 0o755
+			}
+		case e.link != "":
+			hdr.Typeflag = tar.TypeSymlink
+			hdr.Linkname = e.link
+			hdr.Mode = 0o777
+		default:
 			hdr.Typeflag = tar.TypeReg
-			hdr.Mode = 0o644
+			if hdr.Mode == 0 {
+				hdr.Mode = 0o644
+			}
 			hdr.Size = int64(len(e.data))
 		}
 		if err := tw.WriteHeader(hdr); err != nil {
 			t.Fatal(err)
 		}
-		if !e.dir {
+		if hdr.Typeflag == tar.TypeReg {
 			if _, err := tw.Write(e.data); err != nil {
 				t.Fatal(err)
 			}
