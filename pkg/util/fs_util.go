@@ -191,6 +191,10 @@ func GetFSFromLayers(root string, layers []v1.Layer, opts ...FSOpt) ([]string, e
 // fifth layer onwards Uncompressed() blocked forever on limiter.acquire with no
 // deadline. Keeping the reader scoped to one layer returns each slot before the
 // next layer is fetched.
+//
+// The layer is verified after it has been extracted, not before: when this
+// function returns an error, files of the layer may already be in root, and the
+// caller must not go on to use them.
 func extractLayer(root string, i int, l v1.Layer, cfg *FSConfig) ([]string, error) {
 	r, err := l.Uncompressed()
 	if err != nil {
@@ -256,6 +260,15 @@ func extractLayer(root string, i int, l v1.Layer, cfg *FSConfig) ([]string, erro
 		}
 
 		extractedFiles = append(extractedFiles, filepath.Join(root, cleanedName))
+	}
+
+	// The tar reader stops at the end of the archive, which can come before
+	// the end of the layer. The size and the digest of a pulled layer, and the
+	// checksum of its compression, are only checked when the reader reaches
+	// its end, so read what is left: without this, a layer whose bytes do not
+	// match its digest is extracted without an error.
+	if _, err := io.Copy(io.Discard, r); err != nil {
+		return nil, fmt.Errorf("verifying layer %d: %w", i, err)
 	}
 	return extractedFiles, nil
 }
