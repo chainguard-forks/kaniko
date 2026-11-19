@@ -225,6 +225,46 @@ func Test_GetFSFromImage_layer_bytes_must_match_digest(t *testing.T) {
 	}
 }
 
+// Test_GetFSFromImage_bytes_after_the_gzip_stream pulls an image whose layer
+// has bytes after the end of its gzip stream. The layer's digest is the digest
+// of all its bytes, so the layer is the one the manifest names. A layer is
+// read to its end, and that reads the bytes after the stream as the header of
+// another gzip member, which they are not: extracting such an image fails.
+func Test_GetFSFromImage_bytes_after_the_gzip_stream(t *testing.T) {
+	resetMountInfoFile := provideEmptyMountinfoFile()
+	defer resetMountInfoFile()
+
+	layer := layerTar(t, []layerEntry{{name: "etc/", dir: true}, {name: "etc/marker", data: []byte("genuine\n")}}, 0)
+	gz := gzipBytes(t, layer, nil)
+
+	for kind, trailing := range map[string][]byte{
+		"zeros":       make([]byte, 64),
+		"a-few-bytes": []byte("tail"),
+	} {
+		t.Run(kind, func(t *testing.T) {
+			blob := append(append([]byte{}, gz...), trailing...)
+			host, manifestDigest := serveImage(t, types.OCILayer, blob, layer, map[string][]byte{"trailing": blob})
+			ref, err := name.ParseReference(fmt.Sprintf("%s/trailing@%s", host, manifestDigest))
+			if err != nil {
+				t.Fatal(err)
+			}
+			img, err := remote.Image(ref)
+			if err != nil {
+				t.Fatalf("pulling %s: %v", ref, err)
+			}
+
+			_, err = GetFSFromImage(t.TempDir(), img, ExtractFile)
+			if err == nil {
+				t.Fatal("the image was extracted without an error, although bytes follow the gzip stream of its layer")
+			}
+			if !strings.Contains(err.Error(), "verifying layer 0") {
+				t.Fatalf("expected the verification of layer 0 to fail, got: %v", err)
+			}
+			t.Logf("extraction failed as expected: %v", err)
+		})
+	}
+}
+
 // serveImage starts a registry that holds one image with a single layer. The
 // manifest and the config are those of the image whose layer is genuine. What
 // the registry serves under the layer's digest depends on the repository: it
