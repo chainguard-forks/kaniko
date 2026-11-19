@@ -27,6 +27,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -57,6 +58,59 @@ const (
 type IgnoreListEntry struct {
 	Path            string
 	PrefixMatchOnly bool
+	// Literal says that Path is a path as it is, and not a pattern. Path is
+	// otherwise matched one component at a time with filepath.Match. A mount
+	// point is ignored under its own name, whatever characters the name
+	// holds, so its entry is literal.
+	Literal bool
+}
+
+// pattern returns the path of the entry as hasCleanedFilepathPrefix takes a
+// prefix: a pattern for filepath.Match in each of its components.
+func (e IgnoreListEntry) pattern() string {
+	if !e.Literal || !strings.ContainsAny(e.Path, `\*?[`) {
+		return e.Path
+	}
+	// Escape what filepath.Match reads as part of a pattern, so that the
+	// result matches Path and nothing else.
+	var b strings.Builder
+	for i := 0; i < len(e.Path); i++ {
+		switch e.Path[i] {
+		case '\\', '*', '?', '[':
+			b.WriteByte('\\')
+		}
+		b.WriteByte(e.Path[i])
+	}
+	return b.String()
+}
+
+// ignores reports whether the entry ignores the cleaned path: path is the
+// path of the entry or is below it, and only below it for an entry that
+// matches as a prefix only.
+func (e IgnoreListEntry) ignores(path string) bool {
+	return hasCleanedFilepathPrefix(path, e.pattern(), e.PrefixMatchOnly)
+}
+
+// isBelow reports whether the path of the entry is below the cleaned path dir,
+// or is dir itself for an entry that does not match as a prefix only. Then dir
+// leads to what the entry ignores. The components of dir are names, and are
+// not read as patterns.
+func (e IgnoreListEntry) isBelow(dir string) bool {
+	dirArray := strings.Split(dir, "/")
+	patternArray := strings.Split(e.pattern(), "/")
+	if len(patternArray) < len(dirArray) {
+		return false
+	}
+	if e.PrefixMatchOnly && len(patternArray) == len(dirArray) {
+		return false
+	}
+	for index := range dirArray {
+		m, err := filepath.Match(patternArray[index], dirArray[index])
+		if err != nil || !m {
+			return false
+		}
+	}
+	return true
 }
 
 var defaultIgnoreList = []IgnoreListEntry{
@@ -108,17 +162,13 @@ func IgnoreList() []IgnoreListEntry {
 }
 
 func AddToIgnoreList(entry IgnoreListEntry) {
-	ignorelist = append(ignorelist, IgnoreListEntry{
-		Path:            filepath.Clean(entry.Path),
-		PrefixMatchOnly: entry.PrefixMatchOnly,
-	})
+	entry.Path = filepath.Clean(entry.Path)
+	ignorelist = append(ignorelist, entry)
 }
 
 func AddToDefaultIgnoreList(entry IgnoreListEntry) {
-	defaultIgnoreList = append(defaultIgnoreList, IgnoreListEntry{
-		Path:            filepath.Clean(entry.Path),
-		PrefixMatchOnly: entry.PrefixMatchOnly,
-	})
+	entry.Path = filepath.Clean(entry.Path)
+	defaultIgnoreList = append(defaultIgnoreList, entry)
 }
 
 func IncludeWhiteout() FSOpt {
@@ -314,8 +364,9 @@ func isExist(path string) bool {
 
 // childDirInIgnoreList returns true if there is a child file or directory of the path in the ignorelist
 func childDirInIgnoreList(path string) bool {
+	path = filepath.Clean(path)
 	for _, d := range ignorelist {
-		if HasFilepathPrefix(d.Path, path, d.PrefixMatchOnly) {
+		if d.isBelow(path) {
 			return true
 		}
 	}
@@ -552,7 +603,7 @@ func IsInIgnoreList(path string) bool {
 
 func CheckCleanedPathAgainstProvidedIgnoreList(path string, wl []IgnoreListEntry) bool {
 	for _, wl := range ignorelist {
-		if hasCleanedFilepathPrefix(path, wl.Path, wl.PrefixMatchOnly) {
+		if wl.ignores(path) {
 			return true
 		}
 	}
@@ -581,6 +632,9 @@ func checkIgnoreListRoot(root string) bool {
 // (1)(2)(3)   (4)   (5)      (6)      (7)   (8) (9)   (10)         (11)
 // Where (5) is the mount point relative to the process's root
 // From: https://www.kernel.org/doc/Documentation/filesystems/proc.txt
+//
+// A mount point is ignored under its own name: the kernel's escapes are
+// undone, and the name is not read as a pattern.
 func DetectFilesystemIgnoreList(path string) error {
 	logrus.Trace("Detecting filesystem ignore list")
 	f, err := os.Open(path)
@@ -603,11 +657,13 @@ func DetectFilesystemIgnoreList(path string) error {
 			}
 			continue
 		}
-		if lineArr[4] != config.RootDir {
-			logrus.Tracef("Adding ignore list entry %s from line: %s", lineArr[4], line)
+		mountPoint := unescapeMountPath(lineArr[4])
+		if mountPoint != config.RootDir {
+			logrus.Tracef("Adding ignore list entry %s from line: %s", mountPoint, line)
 			AddToIgnoreList(IgnoreListEntry{
-				Path:            lineArr[4],
+				Path:            mountPoint,
 				PrefixMatchOnly: false,
+				Literal:         true,
 			})
 		}
 		if err == io.EOF {
@@ -616,6 +672,28 @@ func DetectFilesystemIgnoreList(path string) error {
 		}
 	}
 	return nil
+}
+
+// unescapeMountPath returns a path of /proc/self/mountinfo as it is in the
+// filesystem. The kernel writes a space, a tab, a newline and a backslash of a
+// path as a backslash and the three octal digits of the character's code, so
+// that a path is one field of the line.
+func unescapeMountPath(path string) string {
+	if !strings.Contains(path, `\`) {
+		return path
+	}
+	var b strings.Builder
+	for i := 0; i < len(path); i++ {
+		if path[i] == '\\' && i+3 < len(path) {
+			if c, err := strconv.ParseUint(path[i+1:i+4], 8, 8); err == nil {
+				b.WriteByte(byte(c))
+				i += 3
+				continue
+			}
+		}
+		b.WriteByte(path[i])
+	}
+	return b.String()
 }
 
 // RelativeFiles returns a list of all files at the filepath relative to root

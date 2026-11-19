@@ -78,13 +78,13 @@ func Test_DetectFilesystemSkiplist(t *testing.T) {
 
 	err := DetectFilesystemIgnoreList(path)
 	expectedSkiplist := []IgnoreListEntry{
-		{"/kaniko", false},
-		{"/proc", false},
-		{"/dev", false},
-		{"/dev/pts", false},
-		{"/sys", false},
-		{"/etc/mtab", false},
-		{"/tmp/apt-key-gpghome", true},
+		{Path: "/kaniko"},
+		{Path: "/proc", Literal: true},
+		{Path: "/dev", Literal: true},
+		{Path: "/dev/pts", Literal: true},
+		{Path: "/sys", Literal: true},
+		{Path: "/etc/mtab"},
+		{Path: "/tmp/apt-key-gpghome", PrefixMatchOnly: true},
 	}
 	actualSkiplist := ignorelist
 	sort.Slice(actualSkiplist, func(i, j int) bool {
@@ -94,6 +94,25 @@ func Test_DetectFilesystemSkiplist(t *testing.T) {
 		return expectedSkiplist[i].Path < expectedSkiplist[j].Path
 	})
 	testutil.CheckErrorAndDeepEqual(t, false, err, expectedSkiplist, actualSkiplist)
+}
+
+func Test_unescapeMountPath(t *testing.T) {
+	for in, want := range map[string]string{
+		"/plain":                    "/plain",
+		`/my\040project`:            "/my project",
+		`/a\011b\012c\134d`:         "/a\tb\nc\\d",
+		`/twice\040\040`:            "/twice  ",
+		`/kept\134040`:              `/kept\040`,
+		`/not\09an\escape\`:         `/not\09an\escape\`,
+		`/too\777large`:             `/too\777large`,
+		`/short\04`:                 `/short\04`,
+		`/utf8\303\251`:             "/utf8\u00e9",
+		"/caf\u00e9/with\\040space": "/caf\u00e9/with space",
+	} {
+		if got := unescapeMountPath(in); got != want {
+			t.Errorf("unescapeMountPath(%q) = %q, want %q", in, got, want)
+		}
+	}
 }
 
 func Test_AddToIgnoreList(t *testing.T) {
@@ -294,7 +313,7 @@ func Test_CheckIgnoreList(t *testing.T) {
 			name: "file ignored",
 			args: args{
 				path:       "/foo",
-				ignorelist: []IgnoreListEntry{{"/foo", false}},
+				ignorelist: []IgnoreListEntry{{Path: "/foo"}},
 			},
 			want: true,
 		},
@@ -302,7 +321,7 @@ func Test_CheckIgnoreList(t *testing.T) {
 			name: "directory ignored",
 			args: args{
 				path:       "/foo/bar",
-				ignorelist: []IgnoreListEntry{{"/foo", false}},
+				ignorelist: []IgnoreListEntry{{Path: "/foo"}},
 			},
 			want: true,
 		},
@@ -310,7 +329,7 @@ func Test_CheckIgnoreList(t *testing.T) {
 			name: "grandparent ignored",
 			args: args{
 				path:       "/foo/bar/baz",
-				ignorelist: []IgnoreListEntry{{"/foo", false}},
+				ignorelist: []IgnoreListEntry{{Path: "/foo"}},
 			},
 			want: true,
 		},
@@ -318,7 +337,7 @@ func Test_CheckIgnoreList(t *testing.T) {
 			name: "sibling ignored",
 			args: args{
 				path:       "/foo/bar/baz",
-				ignorelist: []IgnoreListEntry{{"/foo/bat", false}},
+				ignorelist: []IgnoreListEntry{{Path: "/foo/bat"}},
 			},
 			want: false,
 		},
@@ -326,7 +345,7 @@ func Test_CheckIgnoreList(t *testing.T) {
 			name: "prefix match only ",
 			args: args{
 				path:       "/tmp/apt-key-gpghome.xft/gpg.key",
-				ignorelist: []IgnoreListEntry{{"/tmp/apt-key-gpghome.*", true}},
+				ignorelist: []IgnoreListEntry{{Path: "/tmp/apt-key-gpghome.*", PrefixMatchOnly: true}},
 			},
 			want: true,
 		},
@@ -1774,6 +1793,45 @@ func Test_childDirInSkiplist(t *testing.T) {
 			},
 			want: true,
 		},
+		{
+			// The entry is the pattern, and the path is matched against it.
+			name: "child in ignorelist by a pattern",
+			args: args{
+				path: "/var/lib",
+				ignorelist: []IgnoreListEntry{
+					{
+						Path: "/var/*/cache",
+					},
+				},
+			},
+			want: true,
+		},
+		{
+			// The path is a name, and is not read as a pattern.
+			name: "a name that is a pattern is not above what it would match",
+			args: args{
+				path: "/*",
+				ignorelist: []IgnoreListEntry{
+					{
+						Path: "/proc/sys",
+					},
+				},
+			},
+			want: false,
+		},
+		{
+			name: "an entry that matches as a prefix only is below its parent, not below itself",
+			args: args{
+				path: "/tmp/keys",
+				ignorelist: []IgnoreListEntry{
+					{
+						Path:            "/tmp/keys",
+						PrefixMatchOnly: true,
+					},
+				},
+			},
+			want: false,
+		},
 	}
 	oldIgnoreList := ignorelist
 	defer func() {
@@ -2632,10 +2690,12 @@ func TestInitIgnoreList(t *testing.T) {
 		{
 			Path:            "/test/kaniko",
 			PrefixMatchOnly: false,
+			Literal:         true,
 		},
 		{
 			Path:            "/test/proc",
 			PrefixMatchOnly: false,
+			Literal:         true,
 		},
 		{
 			Path:            "/etc/mtab",

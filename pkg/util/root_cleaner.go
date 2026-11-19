@@ -48,6 +48,11 @@ type keptDir struct {
 // no longer is one, and deletes the others.
 //
 // What an extraction deleted is not brought back.
+//
+// RootCleaner sets the ignore list of this package anew, as an extraction
+// does: what a VOLUME command added to the list is gone from it afterwards.
+// So it is for a caller that extracts an image next, not for the middle of a
+// stage.
 func RootCleaner(root string) (func() error, error) {
 	// An extraction starts from this ignore list. Look at root with the same
 	// one, and keep it: the cleaning must not depend on what a failed
@@ -58,7 +63,7 @@ func RootCleaner(root string) (func() error, error) {
 	ignored := append([]IgnoreListEntry{}, ignorelist...)
 	isIgnored := func(path string) bool {
 		for _, entry := range ignored {
-			if hasCleanedFilepathPrefix(path, entry.Path, entry.PrefixMatchOnly) {
+			if entry.ignores(path) {
 				return true
 			}
 		}
@@ -67,7 +72,7 @@ func RootCleaner(root string) (func() error, error) {
 	// leadsToIgnored is the test DeleteFilesystem uses for what it keeps.
 	leadsToIgnored := func(path string) bool {
 		for _, entry := range ignored {
-			if HasFilepathPrefix(entry.Path, path, entry.PrefixMatchOnly) {
+			if entry.isBelow(path) {
 				return true
 			}
 		}

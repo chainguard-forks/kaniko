@@ -216,16 +216,80 @@ func Test_RootCleaner_root_replaced(t *testing.T) {
 	}
 }
 
+// Test_RootCleaner_mount_points checks that a cleaning leaves a mount point
+// and what is in it alone whatever characters its path holds, and that it
+// deletes what is next to the mount point, also where the mount point's name,
+// read as a pattern, would match it.
+func Test_RootCleaner_mount_points(t *testing.T) {
+	testCases := []struct {
+		description string
+		// mountPoint and siblings are relative to the root.
+		mountPoint string
+		siblings   []string
+	}{
+		{description: "plain", mountPoint: "data", siblings: []string{"data2"}},
+		{description: "nested", mountPoint: "mnt/vol/data", siblings: []string{"mnt/vol/other", "mnt/other"}},
+		{description: "space", mountPoint: "workspace/my project", siblings: []string{"workspace/my", "workspace/project"}},
+		{description: "space in a parent", mountPoint: "my workspace/project", siblings: []string{"my"}},
+		{description: "tab", mountPoint: "mnt/a\tb", siblings: []string{"mnt/a"}},
+		{description: "newline", mountPoint: "mnt/a\nb", siblings: []string{"mnt/a"}},
+		{description: "backslash", mountPoint: `mnt/a\b`, siblings: []string{"mnt/ab"}},
+		{description: "text of an escape", mountPoint: `mnt/a\040b`, siblings: []string{"mnt/a b"}},
+		{description: "bracket", mountPoint: "data[1]", siblings: []string{"data1"}},
+		{description: "bracket in a parent", mountPoint: "vol[1]/data", siblings: []string{"vol1"}},
+		{description: "star", mountPoint: "mnt/a*b", siblings: []string{"mnt/aXXb"}},
+		{description: "star in a parent", mountPoint: "a*b/data", siblings: []string{"aXXb"}},
+		{description: "question mark", mountPoint: "mnt/a?b", siblings: []string{"mnt/aXb"}},
+		{description: "question mark in a parent", mountPoint: "a?b/data", siblings: []string{"aXb"}},
+	}
+	for _, tc := range testCases {
+		t.Run(tc.description, func(t *testing.T) {
+			root := t.TempDir()
+			mountPoint := filepath.Join(root, tc.mountPoint)
+			ignoreMountPoints(t, mountPoint)
+
+			mkdir(t, mountPoint, 0o755)
+			writeFile(t, filepath.Join(mountPoint, "kept"), 0o644)
+			for _, sibling := range tc.siblings {
+				mkdir(t, filepath.Join(root, sibling), 0o755)
+				writeFile(t, filepath.Join(root, sibling, "own"), 0o644)
+			}
+
+			clean, err := RootCleaner(root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			// What a failed extraction leaves next to the mount point.
+			writeFile(t, filepath.Join(filepath.Dir(mountPoint), "planted"), 0o644)
+			if err := clean(); err != nil {
+				t.Fatal(err)
+			}
+
+			if _, err := os.Lstat(filepath.Join(mountPoint, "kept")); err != nil {
+				t.Errorf("the cleaning deleted what is in the mount point: %v", err)
+			}
+			gone := append([]string{filepath.Join(filepath.Dir(tc.mountPoint), "planted")}, tc.siblings...)
+			for _, path := range gone {
+				if _, err := os.Lstat(filepath.Join(root, path)); !os.IsNotExist(err) {
+					t.Errorf("expected the cleaning to delete %q, which is not in the mount point: %v", path, err)
+				}
+			}
+		})
+	}
+}
+
 // ignoreMountPoints makes paths the mount points that kaniko finds, which is
-// how a path gets on the ignore list when an image is extracted.
+// how a path gets on the ignore list when an image is extracted. The paths
+// are written as the kernel writes them.
 func ignoreMountPoints(t *testing.T, paths ...string) {
 	t.Helper()
 	original := ignorelist
 	t.Cleanup(func() { ignorelist = original })
 
+	escape := strings.NewReplacer(`\`, `\134`, " ", `\040`, "\t", `\011`, "\n", `\012`)
 	var lines strings.Builder
 	for _, path := range paths {
-		fmt.Fprintf(&lines, "36 35 98:0 /x %s rw,noatime master:1 - ext3 /dev/root rw\n", path)
+		fmt.Fprintf(&lines, "36 35 98:0 /x %s rw,noatime master:1 - ext3 /dev/root rw\n", escape.Replace(path))
 	}
 	mountinfo := filepath.Join(t.TempDir(), "mountinfo")
 	if err := os.WriteFile(mountinfo, []byte(lines.String()), 0o644); err != nil {
