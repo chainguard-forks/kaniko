@@ -45,7 +45,9 @@ func (c unpackingCommand) ExecuteCommand(_ *v1.Config, _ *dockerfile.BuildArgs) 
 // Test_stageBuilder_build_fs_extraction checks what a stage does when the
 // extraction of its image fails. An image is verified while it is extracted,
 // so a failed extraction can leave files that were not verified: no command
-// may run on them, and a retry must not extract over them.
+// may run on them, and a retry must not extract over them. Outside a container
+// the root is the filesystem of the machine: it must not be cleaned, so there
+// must be no retry.
 func Test_stageBuilder_build_fs_extraction(t *testing.T) {
 	errExtract := errors.New("extracting the image failed")
 	errClean := errors.New("cleaning the root failed")
@@ -54,6 +56,9 @@ func Test_stageBuilder_build_fs_extraction(t *testing.T) {
 	testCases := []struct {
 		description string
 		retries     int
+		// outsideContainer says that kaniko does not find itself in a
+		// container.
+		outsideContainer bool
 		// extractErrs is the result of each extraction, in order.
 		extractErrs []error
 		lookErr     error
@@ -105,14 +110,39 @@ func Test_stageBuilder_build_fs_extraction(t *testing.T) {
 			wantCalls:   []string{"look"},
 			wantErr:     errLook,
 		},
+		{
+			description:      "outside a container the root is not looked at",
+			retries:          2,
+			outsideContainer: true,
+			extractErrs:      []error{nil},
+			wantCalls:        []string{"extract"},
+		},
+		{
+			description:      "outside a container a failed extraction ends the build, and the root is never cleaned",
+			retries:          2,
+			outsideContainer: true,
+			extractErrs:      []error{errExtract},
+			wantCalls:        []string{"extract"},
+			wantErr:          errExtract,
+		},
+		{
+			description:      "outside a container and without a retry a failed extraction ends the build",
+			retries:          0,
+			outsideContainer: true,
+			extractErrs:      []error{errExtract},
+			wantCalls:        []string{"extract"},
+			wantErr:          errExtract,
+		},
 	}
 
 	for _, tc := range testCases {
 		t.Run(tc.description, func(t *testing.T) {
-			originalGetFSFromImage, originalRootCleaner := getFSFromImage, rootCleaner
+			originalGetFSFromImage, originalRootCleaner, originalInContainer := getFSFromImage, rootCleaner, inContainer
 			defer func() {
-				getFSFromImage, rootCleaner = originalGetFSFromImage, originalRootCleaner
+				getFSFromImage, rootCleaner, inContainer = originalGetFSFromImage, originalRootCleaner, originalInContainer
 			}()
+			// The machine that runs the tests may or may not be a container.
+			inContainer = func() bool { return !tc.outsideContainer }
 
 			var calls []string
 			extractions := 0

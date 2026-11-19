@@ -1229,6 +1229,9 @@ filesystem, except the ignored paths and the directories that lead to them, so
 that the image is not extracted over what the failed attempt left behind. This
 also deletes the files of the executor image that are outside the ignored
 paths, such as a build context that was copied into the image and not mounted.
+When kaniko does not find itself in a container (it then runs only with
+`--force`), it does not delete the root filesystem, and so it does not retry: a
+failed extraction ends the build.
 
 #### Flag `--image-download-retry`
 
