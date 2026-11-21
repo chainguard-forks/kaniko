@@ -198,11 +198,11 @@ func Test_stageBuilder_build_fs_extraction(t *testing.T) {
 	}
 }
 
-// Test_inContainer_is_the_check_for_force checks that the stage builder asks
-// whether it is in a container with the function that the executor asks
-// before it requires --force. The test above replaces inContainer, so it
-// cannot tell.
-func Test_inContainer_is_the_check_for_force(t *testing.T) {
+// Test_inContainer_is_proc_InContainer checks that the stage builder asks
+// whether it is in a container with proc.InContainer, which is also what the
+// executor calls before it requires --force. The test above replaces
+// inContainer, so it cannot tell. The call of the executor has no test.
+func Test_inContainer_is_proc_InContainer(t *testing.T) {
 	if reflect.ValueOf(inContainer).Pointer() != reflect.ValueOf(proc.InContainer).Pointer() {
 		t.Error("inContainer is not proc.InContainer")
 	}

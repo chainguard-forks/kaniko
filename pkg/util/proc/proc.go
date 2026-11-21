@@ -152,7 +152,8 @@ func GetContainerRuntime(tgid, pid int) ContainerRuntime {
 
 // InContainer says whether the process finds itself in a container. kaniko
 // asks this in two places, which have to agree: outside of a container it
-// runs only with --force, and there it does not delete the root filesystem.
+// runs only with --force, and there it does not clean the root to retry a
+// failed extraction of an image.
 func InContainer() bool {
 	return GetContainerRuntime(0, 0) != RuntimeNotFound
 }
