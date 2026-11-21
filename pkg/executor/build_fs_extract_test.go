@@ -18,12 +18,14 @@ package executor
 
 import (
 	"errors"
+	"reflect"
 	"testing"
 
 	"github.com/chainguard-dev/kaniko/pkg/commands"
 	"github.com/chainguard-dev/kaniko/pkg/config"
 	"github.com/chainguard-dev/kaniko/pkg/dockerfile"
 	"github.com/chainguard-dev/kaniko/pkg/util"
+	"github.com/chainguard-dev/kaniko/pkg/util/proc"
 	"github.com/google/go-cmp/cmp"
 	v1 "github.com/google/go-containerregistry/pkg/v1"
 )
@@ -193,5 +195,15 @@ func Test_stageBuilder_build_fs_extraction(t *testing.T) {
 				t.Errorf("expected the stage's command to be executed: %v, got %v", want, executed)
 			}
 		})
+	}
+}
+
+// Test_inContainer_is_the_check_for_force checks that the stage builder asks
+// whether it is in a container with the function that the executor asks
+// before it requires --force. The test above replaces inContainer, so it
+// cannot tell.
+func Test_inContainer_is_the_check_for_force(t *testing.T) {
+	if reflect.ValueOf(inContainer).Pointer() != reflect.ValueOf(proc.InContainer).Pointer() {
+		t.Error("inContainer is not proc.InContainer")
 	}
 }

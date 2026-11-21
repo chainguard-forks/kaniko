@@ -134,3 +134,13 @@ func TestGetContainerRuntime(t *testing.T) {
 		}
 	}
 }
+
+// TestInContainer checks that InContainer answers as the detection does. The
+// test can run in a container or outside of one, so it does not know the
+// answer beforehand.
+func TestInContainer(t *testing.T) {
+	want := GetContainerRuntime(0, 0) != RuntimeNotFound
+	if got := InContainer(); got != want {
+		t.Errorf("InContainer() = %v, want %v (the runtime found is %q)", got, want, GetContainerRuntime(0, 0))
+	}
+}

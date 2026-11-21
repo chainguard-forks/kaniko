@@ -59,7 +59,7 @@ var (
 	initializeConfig = initConfig
 	getFSFromImage   = util.GetFSFromImage
 	rootCleaner      = util.RootCleaner
-	inContainer      = func() bool { return proc.GetContainerRuntime(0, 0) != proc.RuntimeNotFound }
+	inContainer      = proc.InContainer
 )
 
 type cachePusher func(*config.KanikoOptions, string, string, string) error
