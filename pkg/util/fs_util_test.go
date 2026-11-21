@@ -97,21 +97,28 @@ func Test_DetectFilesystemSkiplist(t *testing.T) {
 }
 
 func Test_unescapeMountPath(t *testing.T) {
-	for in, want := range map[string]string{
-		"/plain":                    "/plain",
-		`/my\040project`:            "/my project",
-		`/a\011b\012c\134d`:         "/a\tb\nc\\d",
-		`/twice\040\040`:            "/twice  ",
-		`/kept\134040`:              `/kept\040`,
-		`/not\09an\escape\`:         `/not\09an\escape\`,
-		`/too\777large`:             `/too\777large`,
-		`/short\04`:                 `/short\04`,
-		`/utf8\303\251`:             "/utf8\u00e9",
-		"/caf\u00e9/with\\040space": "/caf\u00e9/with space",
-	} {
-		if got := unescapeMountPath(in); got != want {
-			t.Errorf("unescapeMountPath(%q) = %q, want %q", in, got, want)
-		}
+	tests := []struct {
+		name string
+		in   string
+		want string
+	}{
+		{name: "no escape", in: "/plain", want: "/plain"},
+		{name: "space", in: `/my\040project`, want: "/my project"},
+		{name: "tab, newline and backslash", in: `/a\011b\012c\134d`, want: "/a\tb\nc\\d"},
+		{name: "two escapes in a row", in: `/twice\040\040`, want: "/twice  "},
+		{name: "a decoded backslash starts no escape", in: `/kept\134040`, want: `/kept\040`},
+		{name: "not octal, and a backslash at the end", in: `/not\09an\escape\`, want: `/not\09an\escape\`},
+		{name: "more than a byte", in: `/too\777large`, want: `/too\777large`},
+		{name: "two digits at the end", in: `/short\04`, want: `/short\04`},
+		{name: "escaped bytes of one character", in: `/utf8\303\251`, want: "/utf8\u00e9"},
+		{name: "a character of two bytes kept", in: "/caf\u00e9/with\\040space", want: "/caf\u00e9/with space"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := unescapeMountPath(tt.in); got != tt.want {
+				t.Errorf("unescapeMountPath(%q) = %q, want %q", tt.in, got, tt.want)
+			}
+		})
 	}
 }
 
@@ -402,6 +409,39 @@ func Test_CheckIgnoreList(t *testing.T) {
 				ignorelist: []IgnoreListEntry{{Path: "/tmp/apt-key-gpghome.*", PrefixMatchOnly: true}},
 			},
 			want: true,
+		},
+		{
+			name: "prefix match only does not ignore the path of the entry itself",
+			args: args{
+				path:       "/tmp/apt-key-gpghome.xft",
+				ignorelist: []IgnoreListEntry{{Path: "/tmp/apt-key-gpghome.*", PrefixMatchOnly: true}},
+			},
+			want: false,
+		},
+		{
+			name: "prefix match only, a path as it is: what is below it is ignored",
+			args: args{
+				path:       "/tmp/keys[1]/gpg.key",
+				ignorelist: []IgnoreListEntry{{Path: "/tmp/keys[1]", PrefixMatchOnly: true, Literal: true}},
+			},
+			want: true,
+		},
+		{
+			name: "prefix match only, a path as it is: the path itself is not ignored",
+			args: args{
+				path:       "/tmp/keys[1]",
+				ignorelist: []IgnoreListEntry{{Path: "/tmp/keys[1]", PrefixMatchOnly: true, Literal: true}},
+			},
+			want: false,
+		},
+		{
+			// --ignore-path takes any text. A malformed pattern matches nothing.
+			name: "malformed pattern",
+			args: args{
+				path:       "/bad[/file",
+				ignorelist: []IgnoreListEntry{{Path: "/bad["}},
+			},
+			want: false,
 		},
 	}
 	for _, tt := range tests {
@@ -1885,6 +1925,33 @@ func Test_childDirInSkiplist(t *testing.T) {
 				},
 			},
 			want: false,
+		},
+		{
+			// --ignore-path takes any text. A malformed pattern matches
+			// nothing, so nothing leads to it.
+			name: "an entry with a malformed pattern is below nothing",
+			args: args{
+				path: "/bad[",
+				ignorelist: []IgnoreListEntry{
+					{
+						Path: "/bad[/sub",
+					},
+				},
+			},
+			want: false,
+		},
+		{
+			name: "the same entry as a path as it is, is below its parent",
+			args: args{
+				path: "/bad[",
+				ignorelist: []IgnoreListEntry{
+					{
+						Path:    "/bad[/sub",
+						Literal: true,
+					},
+				},
+			},
+			want: true,
 		},
 	}
 	oldIgnoreList := ignorelist
