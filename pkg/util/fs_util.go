@@ -697,16 +697,20 @@ func unescapeMountPath(path string) string {
 }
 
 // RelativeFiles returns a list of all files at the filepath relative to root
+//
+// A path on the ignore list is left out, unless it is below root: a build
+// context is usually a mount, and so on the ignore list itself. The root is a
+// path as it is, and not a pattern.
 func RelativeFiles(fp string, root string) ([]string, error) {
 	var files []string
 	fullPath := filepath.Join(root, fp)
-	cleanedRoot := filepath.Clean(root)
+	rootEntry := IgnoreListEntry{Path: filepath.Clean(root), Literal: true}
 	logrus.Debugf("Getting files and contents at root %s for %s", root, fullPath)
 	err := filepath.Walk(fullPath, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err
 		}
-		if CheckCleanedPathAgainstIgnoreList(path) && !hasCleanedFilepathPrefix(filepath.Clean(path), cleanedRoot, false) {
+		if CheckCleanedPathAgainstIgnoreList(path) && !rootEntry.ignores(filepath.Clean(path)) {
 			return nil
 		}
 		relPath, err := filepath.Rel(root, path)

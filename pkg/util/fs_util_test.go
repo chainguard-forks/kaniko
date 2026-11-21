@@ -202,6 +202,60 @@ func Test_RelativeFiles(t *testing.T) {
 	}
 }
 
+// Test_RelativeFiles_root_is_a_mount_point checks that the files of a root
+// that is a mount point, as a build context usually is, are listed whatever
+// characters the path of the root holds. The mount point puts every one of
+// them on the ignore list.
+func Test_RelativeFiles_root_is_a_mount_point(t *testing.T) {
+	testCases := []struct {
+		description string
+		// root is the path of the root below a temporary directory.
+		root string
+	}{
+		{description: "plain", root: "ctx"},
+		{description: "space", root: "my ctx"},
+		{description: "bracket", root: "ctx[1]"},
+		{description: "backslash", root: `ctx\x`},
+		{description: "tab and newline", root: "ctx\ta\nb"},
+		{description: "star", root: "ctx*1"},
+		{description: "question mark", root: "ctx?1"},
+		{description: "bracket in a parent", root: "vol[1]/ctx"},
+		{description: "backslash in a parent", root: `vol\x/ctx`},
+	}
+	for _, tc := range testCases {
+		t.Run(tc.description, func(t *testing.T) {
+			root := filepath.Join(t.TempDir(), tc.root)
+			for _, file := range []string{"Dockerfile", "a.txt", "sub/b.txt"} {
+				path := filepath.Join(root, file)
+				if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(path, []byte(file), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			ignoreMountPoints(t, root)
+			if err := InitIgnoreList(); err != nil {
+				t.Fatal(err)
+			}
+			// Without this the test would say nothing about the root.
+			if !CheckIgnoreList(filepath.Join(root, "a.txt")) {
+				t.Fatalf("the files of %q are not on the ignore list", root)
+			}
+
+			for fp, expected := range map[string][]string{
+				"":      {".", "Dockerfile", "a.txt", "sub", "sub/b.txt"},
+				"sub":   {"sub", "sub/b.txt"},
+				"a.txt": {"a.txt"},
+			} {
+				actual, err := RelativeFiles(fp, root)
+				sort.Strings(actual)
+				testutil.CheckErrorAndDeepEqual(t, false, err, expected, actual)
+			}
+		})
+	}
+}
+
 func Test_ParentDirectories(t *testing.T) {
 	tests := []struct {
 		name     string
