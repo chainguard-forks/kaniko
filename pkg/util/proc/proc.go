@@ -150,6 +150,14 @@ func GetContainerRuntime(tgid, pid int) ContainerRuntime {
 	return RuntimeNotFound
 }
 
+// InContainer says whether the process finds itself in a container. kaniko
+// asks this in two places, which have to agree: outside of a container it
+// runs only with --force, and there it does not clean the root to retry a
+// failed extraction of an image.
+func InContainer() bool {
+	return GetContainerRuntime(0, 0) != RuntimeNotFound
+}
+
 // Related implementation: https://github.com/systemd/systemd/blob/6604fb0207ee10e8dc05d67f6fe45de0b193b5c4/src/basic/virt.c#L523-L549
 func detectContainerFiles() ContainerRuntime {
 	files := []struct {

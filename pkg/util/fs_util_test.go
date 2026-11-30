@@ -78,13 +78,13 @@ func Test_DetectFilesystemSkiplist(t *testing.T) {
 
 	err := DetectFilesystemIgnoreList(path)
 	expectedSkiplist := []IgnoreListEntry{
-		{"/kaniko", false},
-		{"/proc", false},
-		{"/dev", false},
-		{"/dev/pts", false},
-		{"/sys", false},
-		{"/etc/mtab", false},
-		{"/tmp/apt-key-gpghome", true},
+		{Path: "/kaniko"},
+		{Path: "/proc", Literal: true},
+		{Path: "/dev", Literal: true},
+		{Path: "/dev/pts", Literal: true},
+		{Path: "/sys", Literal: true},
+		{Path: "/etc/mtab"},
+		{Path: "/tmp/apt-key-gpghome", PrefixMatchOnly: true},
 	}
 	actualSkiplist := ignorelist
 	sort.Slice(actualSkiplist, func(i, j int) bool {
@@ -94,6 +94,32 @@ func Test_DetectFilesystemSkiplist(t *testing.T) {
 		return expectedSkiplist[i].Path < expectedSkiplist[j].Path
 	})
 	testutil.CheckErrorAndDeepEqual(t, false, err, expectedSkiplist, actualSkiplist)
+}
+
+func Test_unescapeMountPath(t *testing.T) {
+	tests := []struct {
+		name string
+		in   string
+		want string
+	}{
+		{name: "no escape", in: "/plain", want: "/plain"},
+		{name: "space", in: `/my\040project`, want: "/my project"},
+		{name: "tab, newline and backslash", in: `/a\011b\012c\134d`, want: "/a\tb\nc\\d"},
+		{name: "two escapes in a row", in: `/twice\040\040`, want: "/twice  "},
+		{name: "a decoded backslash starts no escape", in: `/kept\134040`, want: `/kept\040`},
+		{name: "not octal, and a backslash at the end", in: `/not\09an\escape\`, want: `/not\09an\escape\`},
+		{name: "more than a byte", in: `/too\777large`, want: `/too\777large`},
+		{name: "two digits at the end", in: `/short\04`, want: `/short\04`},
+		{name: "escaped bytes of one character", in: `/utf8\303\251`, want: "/utf8\u00e9"},
+		{name: "a character of two bytes kept", in: "/caf\u00e9/with\\040space", want: "/caf\u00e9/with space"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := unescapeMountPath(tt.in); got != tt.want {
+				t.Errorf("unescapeMountPath(%q) = %q, want %q", tt.in, got, tt.want)
+			}
+		})
+	}
 }
 
 func Test_AddToIgnoreList(t *testing.T) {
@@ -180,6 +206,60 @@ func Test_RelativeFiles(t *testing.T) {
 		sort.Strings(actualFiles)
 		sort.Strings(test.expectedFiles)
 		testutil.CheckErrorAndDeepEqual(t, false, err, test.expectedFiles, actualFiles)
+	}
+}
+
+// Test_RelativeFiles_root_is_a_mount_point checks that the files of a root
+// that is a mount point, as a build context usually is, are listed whatever
+// characters the path of the root holds. The mount point puts every one of
+// them on the ignore list.
+func Test_RelativeFiles_root_is_a_mount_point(t *testing.T) {
+	testCases := []struct {
+		description string
+		// root is the path of the root below a temporary directory.
+		root string
+	}{
+		{description: "plain", root: "ctx"},
+		{description: "space", root: "my ctx"},
+		{description: "bracket", root: "ctx[1]"},
+		{description: "backslash", root: `ctx\x`},
+		{description: "tab and newline", root: "ctx\ta\nb"},
+		{description: "star", root: "ctx*1"},
+		{description: "question mark", root: "ctx?1"},
+		{description: "bracket in a parent", root: "vol[1]/ctx"},
+		{description: "backslash in a parent", root: `vol\x/ctx`},
+	}
+	for _, tc := range testCases {
+		t.Run(tc.description, func(t *testing.T) {
+			root := filepath.Join(t.TempDir(), tc.root)
+			for _, file := range []string{"Dockerfile", "a.txt", "sub/b.txt"} {
+				path := filepath.Join(root, file)
+				if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(path, []byte(file), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			ignoreMountPoints(t, root)
+			if err := InitIgnoreList(); err != nil {
+				t.Fatal(err)
+			}
+			// Without this the test would say nothing about the root.
+			if !CheckIgnoreList(filepath.Join(root, "a.txt")) {
+				t.Fatalf("the files of %q are not on the ignore list", root)
+			}
+
+			for fp, expected := range map[string][]string{
+				"":      {".", "Dockerfile", "a.txt", "sub", "sub/b.txt"},
+				"sub":   {"sub", "sub/b.txt"},
+				"a.txt": {"a.txt"},
+			} {
+				actual, err := RelativeFiles(fp, root)
+				sort.Strings(actual)
+				testutil.CheckErrorAndDeepEqual(t, false, err, expected, actual)
+			}
+		})
 	}
 }
 
@@ -294,7 +374,7 @@ func Test_CheckIgnoreList(t *testing.T) {
 			name: "file ignored",
 			args: args{
 				path:       "/foo",
-				ignorelist: []IgnoreListEntry{{"/foo", false}},
+				ignorelist: []IgnoreListEntry{{Path: "/foo"}},
 			},
 			want: true,
 		},
@@ -302,7 +382,7 @@ func Test_CheckIgnoreList(t *testing.T) {
 			name: "directory ignored",
 			args: args{
 				path:       "/foo/bar",
-				ignorelist: []IgnoreListEntry{{"/foo", false}},
+				ignorelist: []IgnoreListEntry{{Path: "/foo"}},
 			},
 			want: true,
 		},
@@ -310,7 +390,7 @@ func Test_CheckIgnoreList(t *testing.T) {
 			name: "grandparent ignored",
 			args: args{
 				path:       "/foo/bar/baz",
-				ignorelist: []IgnoreListEntry{{"/foo", false}},
+				ignorelist: []IgnoreListEntry{{Path: "/foo"}},
 			},
 			want: true,
 		},
@@ -318,7 +398,7 @@ func Test_CheckIgnoreList(t *testing.T) {
 			name: "sibling ignored",
 			args: args{
 				path:       "/foo/bar/baz",
-				ignorelist: []IgnoreListEntry{{"/foo/bat", false}},
+				ignorelist: []IgnoreListEntry{{Path: "/foo/bat"}},
 			},
 			want: false,
 		},
@@ -326,9 +406,42 @@ func Test_CheckIgnoreList(t *testing.T) {
 			name: "prefix match only ",
 			args: args{
 				path:       "/tmp/apt-key-gpghome.xft/gpg.key",
-				ignorelist: []IgnoreListEntry{{"/tmp/apt-key-gpghome.*", true}},
+				ignorelist: []IgnoreListEntry{{Path: "/tmp/apt-key-gpghome.*", PrefixMatchOnly: true}},
 			},
 			want: true,
+		},
+		{
+			name: "prefix match only does not ignore the path of the entry itself",
+			args: args{
+				path:       "/tmp/apt-key-gpghome.xft",
+				ignorelist: []IgnoreListEntry{{Path: "/tmp/apt-key-gpghome.*", PrefixMatchOnly: true}},
+			},
+			want: false,
+		},
+		{
+			name: "prefix match only, a path as it is: what is below it is ignored",
+			args: args{
+				path:       "/tmp/keys[1]/gpg.key",
+				ignorelist: []IgnoreListEntry{{Path: "/tmp/keys[1]", PrefixMatchOnly: true, Literal: true}},
+			},
+			want: true,
+		},
+		{
+			name: "prefix match only, a path as it is: the path itself is not ignored",
+			args: args{
+				path:       "/tmp/keys[1]",
+				ignorelist: []IgnoreListEntry{{Path: "/tmp/keys[1]", PrefixMatchOnly: true, Literal: true}},
+			},
+			want: false,
+		},
+		{
+			// --ignore-path takes any text. A malformed pattern matches nothing.
+			name: "malformed pattern",
+			args: args{
+				path:       "/bad[/file",
+				ignorelist: []IgnoreListEntry{{Path: "/bad["}},
+			},
+			want: false,
 		},
 	}
 	for _, tt := range tests {
@@ -1774,6 +1887,72 @@ func Test_childDirInSkiplist(t *testing.T) {
 			},
 			want: true,
 		},
+		{
+			// The entry is the pattern, and the path is matched against it.
+			name: "child in ignorelist by a pattern",
+			args: args{
+				path: "/var/lib",
+				ignorelist: []IgnoreListEntry{
+					{
+						Path: "/var/*/cache",
+					},
+				},
+			},
+			want: true,
+		},
+		{
+			// The path is a name, and is not read as a pattern.
+			name: "a name that is a pattern is not above what it would match",
+			args: args{
+				path: "/*",
+				ignorelist: []IgnoreListEntry{
+					{
+						Path: "/proc/sys",
+					},
+				},
+			},
+			want: false,
+		},
+		{
+			name: "an entry that matches as a prefix only is below its parent, not below itself",
+			args: args{
+				path: "/tmp/keys",
+				ignorelist: []IgnoreListEntry{
+					{
+						Path:            "/tmp/keys",
+						PrefixMatchOnly: true,
+					},
+				},
+			},
+			want: false,
+		},
+		{
+			// --ignore-path takes any text. A malformed pattern matches
+			// nothing, so nothing leads to it.
+			name: "an entry with a malformed pattern is below nothing",
+			args: args{
+				path: "/bad[",
+				ignorelist: []IgnoreListEntry{
+					{
+						Path: "/bad[/sub",
+					},
+				},
+			},
+			want: false,
+		},
+		{
+			name: "the same entry as a path as it is, is below its parent",
+			args: args{
+				path: "/bad[",
+				ignorelist: []IgnoreListEntry{
+					{
+						Path:    "/bad[/sub",
+						Literal: true,
+					},
+				},
+			},
+			want: true,
+		},
 	}
 	oldIgnoreList := ignorelist
 	defer func() {
@@ -2632,10 +2811,12 @@ func TestInitIgnoreList(t *testing.T) {
 		{
 			Path:            "/test/kaniko",
 			PrefixMatchOnly: false,
+			Literal:         true,
 		},
 		{
 			Path:            "/test/proc",
 			PrefixMatchOnly: false,
+			Literal:         true,
 		},
 		{
 			Path:            "/etc/mtab",

@@ -1224,7 +1224,14 @@ snapshot. Set it multiple times for multiple ignore paths.
 #### Flag `--image-fs-extract-retry`
 
 Set this flag to the number of retries that should happen for the extracting an
-image filesystem. Defaults to `0`.
+image filesystem. Defaults to `0`. Before each retry kaniko deletes the root
+filesystem, except the ignored paths and the directories that lead to them, so
+that the image is not extracted over what the failed attempt left behind. This
+also deletes the files of the executor image that are outside the ignored
+paths, such as a build context that was copied into the image and not mounted.
+When kaniko does not find itself in a container (it then runs only with
+`--force`), it does not delete the root filesystem, and so it does not retry: a
+failed extraction ends the build.
 
 #### Flag `--image-download-retry`
 

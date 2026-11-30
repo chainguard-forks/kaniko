@@ -170,7 +170,7 @@ var RootCmd = &cobra.Command{
 		return nil
 	},
 	Run: func(cmd *cobra.Command, args []string) {
-		if !checkContained() {
+		if !proc.InContainer() {
 			if !force {
 				exit(errors.New("kaniko should only be run inside of a container, run with the --force flag if you are sure you want to continue"))
 			}
@@ -321,10 +321,6 @@ func checkKanikoDir(dir string) error {
 		}
 	}
 	return nil
-}
-
-func checkContained() bool {
-	return proc.GetContainerRuntime(0, 0) != proc.RuntimeNotFound
 }
 
 // checkNoDeprecatedFlags return an error if deprecated flags are used.
