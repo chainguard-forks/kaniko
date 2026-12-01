@@ -814,11 +814,14 @@ func CreateFile(path string, reader io.Reader, perm os.FileMode, uid uint32, gid
 }
 
 // AddVolumePath adds the given path to the volume ignorelist.
+//
+// The path is a path as it is, and not a pattern.
 func AddVolumePathToIgnoreList(path string) {
 	logrus.Infof("Adding volume %s to ignorelist", path)
 	AddToIgnoreList(IgnoreListEntry{
 		Path:            path,
 		PrefixMatchOnly: true,
+		Literal:         true,
 	})
 	volumes = append(volumes, path)
 }
@@ -997,8 +1000,11 @@ func getExcludedFiles(dockerfilePath, buildcontext string) ([]string, error) {
 
 // ExcludesFile returns true if the file context specified this file should be ignored.
 // Usually this is specified via .dockerignore
+//
+// The root of the context is a path as it is, and not a pattern.
 func (c FileContext) ExcludesFile(path string) bool {
-	if HasFilepathPrefix(path, c.Root, false) {
+	rootEntry := IgnoreListEntry{Path: filepath.Clean(c.Root), Literal: true}
+	if rootEntry.ignores(filepath.Clean(path)) {
 		var err error
 		path, err = filepath.Rel(c.Root, path)
 		if err != nil {
