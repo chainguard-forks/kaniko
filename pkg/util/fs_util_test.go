@@ -137,6 +137,30 @@ func Test_AddToIgnoreList(t *testing.T) {
 	}
 }
 
+// Test_AddVolumePathToIgnoreList checks that the path of a volume is ignored
+// as it is, and not as a pattern: the files below it are ignored, and those
+// below another path that the path would match as a pattern are not.
+func Test_AddVolumePathToIgnoreList(t *testing.T) {
+	t.Cleanup(func() {
+		ignorelist = append([]IgnoreListEntry{}, defaultIgnoreList...)
+		volumes = []string{}
+	})
+
+	AddVolumePathToIgnoreList("/data[1]")
+
+	for path, want := range map[string]bool{
+		"/data[1]/file":     true,
+		"/data[1]/sub/file": true,
+		"/data[1]":          false,
+		"/data1/file":       false,
+		"/data[1]x/file":    false,
+	} {
+		if got := CheckIgnoreList(path); got != want {
+			t.Errorf("CheckIgnoreList(%q) = %v, want %v", path, got, want)
+		}
+	}
+}
+
 var tests = []struct {
 	files         map[string]string
 	directory     string
@@ -1998,6 +2022,34 @@ func Test_correctDockerignoreFileIsUsed(t *testing.T) {
 				included:       []string{"ignore/foo", "ignore_relative/bar"},
 			},
 		},
+	}
+	// A context whose path holds characters that filepath.Match reads as part
+	// of a pattern, with the absolute paths that COPY and ADD pass.
+	for _, c := range []struct{ name, root string }{
+		{name: "plain", root: "ctx"},
+		{name: "bracket", root: "ctx[1]"},
+		{name: "backslash", root: `ctx\x`},
+		{name: "bracket in a parent", root: "vol[1]/ctx"},
+	} {
+		root := filepath.Join(t.TempDir(), c.root)
+		if err := os.MkdirAll(root, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(root, ".dockerignore"), []byte("ignored\nsub/ignored\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		tests = append(tests, struct {
+			name string
+			args args
+		}{
+			name: "context root " + c.name,
+			args: args{
+				dockerfilepath: filepath.Join(root, "Dockerfile"),
+				buildcontext:   root,
+				excluded:       []string{filepath.Join(root, "ignored"), filepath.Join(root, "sub/ignored")},
+				included:       []string{filepath.Join(root, "kept"), filepath.Join(root, "sub/kept")},
+			},
+		})
 	}
 	for _, tt := range tests {
 		fileContext, err := NewFileContextFromDockerfile(tt.args.dockerfilepath, tt.args.buildcontext)
