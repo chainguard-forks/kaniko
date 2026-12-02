@@ -359,7 +359,7 @@ func populateVolumeCache() error {
 	_, ex, _, _ := runtime.Caller(0)
 	cwd := filepath.Dir(ex)
 	warmerCmd := exec.Command("docker",
-		append([]string{
+		[]string{
 			"run", "--net=host",
 			"-d",
 			"-v", os.Getenv("HOME") + "/.config/gcloud:/root/.config/gcloud",
@@ -367,8 +367,7 @@ func populateVolumeCache() error {
 			WarmerImage,
 			"-c", cacheDir,
 			"-i", baseImageToCache,
-		},
-		)...,
+		}...,
 	)
 
 	if _, err := RunCommandWithoutTest(warmerCmd); err != nil {
@@ -427,13 +426,12 @@ func (d *DockerFileBuilder) buildRelativePathsImage(imageRepo, dockerfile, servi
 	kanikoImage := GetKanikoImage(imageRepo, "test_relative_"+dockerfile)
 
 	dockerCmd := exec.Command("docker",
-		append([]string{
+		[]string{
 			"build",
 			"-t", dockerImage,
 			"-f", dockerfile,
 			"./context",
-		},
-		)...,
+		}...,
 	)
 
 	timer := timing.Start(dockerfile + "_docker")
