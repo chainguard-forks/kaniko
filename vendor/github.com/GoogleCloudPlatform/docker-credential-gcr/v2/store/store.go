@@ -167,13 +167,7 @@ func (s *credStore) DeleteGCRAuth() error {
 }
 
 func (s *credStore) createCredentialFile() (*os.File, error) {
-	// create the gcloud config dir, if it doesnt exist
-	if err := os.MkdirAll(filepath.Dir(s.credentialPath), 0777); err != nil {
-		return nil, err
-	}
-	// create the credential file, or truncate (clear) it if it exists
-	f, err := os.Create(s.credentialPath)
-	os.Chmod(s.credentialPath, 0600)
+	f, err := util.CreatePrivateFile(s.credentialPath)
 	if err != nil {
 		return nil, authErr("failed to create credential file", err)
 	}

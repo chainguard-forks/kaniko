@@ -167,13 +167,7 @@ func createConfigFile() (*os.File, error) {
 	if err != nil {
 		return nil, err
 	}
-	// create the gcloud config dir, if it doesnt exist
-	if err = os.MkdirAll(filepath.Dir(path), 0777); err != nil {
-		return nil, err
-	}
-
-	// create or truncate the config file and return it
-	return os.Create(path)
+	return util.CreatePrivateFile(path)
 }
 
 // configPath returns the full path of our user config file.
