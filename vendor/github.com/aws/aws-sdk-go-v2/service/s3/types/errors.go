@@ -4,6 +4,7 @@ package types
 
 import (
 	"fmt"
+	"github.com/aws/aws-sdk-go-v2/service/s3/schemas"
 	smithy "github.com/aws/smithy-go"
 )
 
@@ -35,6 +36,31 @@ func (e *AccessDenied) ErrorCode() string {
 }
 func (e *AccessDenied) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
 
+// SmithySchema returns the schema of the error's shape.
+func (e *AccessDenied) SmithySchema() *smithy.Schema { return schemas.AccessDenied }
+
+func (v *AccessDenied) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.AccessDenied)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *AccessDenied) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.AccessDenied_Message, *v.Message)
+	}
+}
+func (v *AccessDenied) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.AccessDenied, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.AccessDenied_Message:
+			v.Message = new(string)
+			return d.ReadString(schemas.AccessDenied_Message, v.Message)
+		}
+		return nil
+	})
+}
+
 // The request would exceed the maximum number of annotations allowed per object.
 type AnnotationLimitExceeded struct {
 	Message *string
@@ -60,6 +86,33 @@ func (e *AnnotationLimitExceeded) ErrorCode() string {
 	return *e.ErrorCodeOverride
 }
 func (e *AnnotationLimitExceeded) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+
+// SmithySchema returns the schema of the error's shape.
+func (e *AnnotationLimitExceeded) SmithySchema() *smithy.Schema {
+	return schemas.AnnotationLimitExceeded
+}
+
+func (v *AnnotationLimitExceeded) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.AnnotationLimitExceeded)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *AnnotationLimitExceeded) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.AnnotationLimitExceeded_Message, *v.Message)
+	}
+}
+func (v *AnnotationLimitExceeded) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.AnnotationLimitExceeded, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.AnnotationLimitExceeded_Message:
+			v.Message = new(string)
+			return d.ReadString(schemas.AnnotationLimitExceeded_Message, v.Message)
+		}
+		return nil
+	})
+}
 
 // The annotation name exceeds 512 bytes.
 type AnnotationNameTooLong struct {
@@ -87,6 +140,31 @@ func (e *AnnotationNameTooLong) ErrorCode() string {
 }
 func (e *AnnotationNameTooLong) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
 
+// SmithySchema returns the schema of the error's shape.
+func (e *AnnotationNameTooLong) SmithySchema() *smithy.Schema { return schemas.AnnotationNameTooLong }
+
+func (v *AnnotationNameTooLong) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.AnnotationNameTooLong)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *AnnotationNameTooLong) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.AnnotationNameTooLong_Message, *v.Message)
+	}
+}
+func (v *AnnotationNameTooLong) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.AnnotationNameTooLong, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.AnnotationNameTooLong_Message:
+			v.Message = new(string)
+			return d.ReadString(schemas.AnnotationNameTooLong_Message, v.Message)
+		}
+		return nil
+	})
+}
+
 // The requested bucket name is not available. The bucket namespace is shared by
 // all users of the system. Select a different name and try again.
 type BucketAlreadyExists struct {
@@ -113,6 +191,31 @@ func (e *BucketAlreadyExists) ErrorCode() string {
 	return *e.ErrorCodeOverride
 }
 func (e *BucketAlreadyExists) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+
+// SmithySchema returns the schema of the error's shape.
+func (e *BucketAlreadyExists) SmithySchema() *smithy.Schema { return schemas.BucketAlreadyExists }
+
+func (v *BucketAlreadyExists) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.BucketAlreadyExists)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *BucketAlreadyExists) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.BucketAlreadyExists_Message, *v.Message)
+	}
+}
+func (v *BucketAlreadyExists) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.BucketAlreadyExists, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.BucketAlreadyExists_Message:
+			v.Message = new(string)
+			return d.ReadString(schemas.BucketAlreadyExists_Message, v.Message)
+		}
+		return nil
+	})
+}
 
 // The bucket you tried to create already exists, and you own it. Amazon S3
 // returns this error in all Amazon Web Services Regions except in the North
@@ -144,6 +247,33 @@ func (e *BucketAlreadyOwnedByYou) ErrorCode() string {
 }
 func (e *BucketAlreadyOwnedByYou) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
 
+// SmithySchema returns the schema of the error's shape.
+func (e *BucketAlreadyOwnedByYou) SmithySchema() *smithy.Schema {
+	return schemas.BucketAlreadyOwnedByYou
+}
+
+func (v *BucketAlreadyOwnedByYou) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.BucketAlreadyOwnedByYou)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *BucketAlreadyOwnedByYou) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.BucketAlreadyOwnedByYou_Message, *v.Message)
+	}
+}
+func (v *BucketAlreadyOwnedByYou) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.BucketAlreadyOwnedByYou, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.BucketAlreadyOwnedByYou_Message:
+			v.Message = new(string)
+			return d.ReadString(schemas.BucketAlreadyOwnedByYou_Message, v.Message)
+		}
+		return nil
+	})
+}
+
 //	The existing object was created with a different encryption type. Subsequent
 //
 // write requests must include the appropriate encryption parameters in the request
@@ -172,6 +302,31 @@ func (e *EncryptionTypeMismatch) ErrorCode() string {
 	return *e.ErrorCodeOverride
 }
 func (e *EncryptionTypeMismatch) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+
+// SmithySchema returns the schema of the error's shape.
+func (e *EncryptionTypeMismatch) SmithySchema() *smithy.Schema { return schemas.EncryptionTypeMismatch }
+
+func (v *EncryptionTypeMismatch) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.EncryptionTypeMismatch)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *EncryptionTypeMismatch) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.EncryptionTypeMismatch_Message, *v.Message)
+	}
+}
+func (v *EncryptionTypeMismatch) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.EncryptionTypeMismatch, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.EncryptionTypeMismatch_Message:
+			v.Message = new(string)
+			return d.ReadString(schemas.EncryptionTypeMismatch_Message, v.Message)
+		}
+		return nil
+	})
+}
 
 // Parameters on this idempotent request are inconsistent with parameters used in
 // previous request(s).
@@ -208,6 +363,33 @@ func (e *IdempotencyParameterMismatch) ErrorCode() string {
 }
 func (e *IdempotencyParameterMismatch) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
 
+// SmithySchema returns the schema of the error's shape.
+func (e *IdempotencyParameterMismatch) SmithySchema() *smithy.Schema {
+	return schemas.IdempotencyParameterMismatch
+}
+
+func (v *IdempotencyParameterMismatch) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.IdempotencyParameterMismatch)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *IdempotencyParameterMismatch) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.IdempotencyParameterMismatch_Message, *v.Message)
+	}
+}
+func (v *IdempotencyParameterMismatch) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.IdempotencyParameterMismatch, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.IdempotencyParameterMismatch_Message:
+			v.Message = new(string)
+			return d.ReadString(schemas.IdempotencyParameterMismatch_Message, v.Message)
+		}
+		return nil
+	})
+}
+
 // The annotation name you provided is invalid.
 type InvalidAnnotationName struct {
 	Message *string
@@ -233,6 +415,31 @@ func (e *InvalidAnnotationName) ErrorCode() string {
 	return *e.ErrorCodeOverride
 }
 func (e *InvalidAnnotationName) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+
+// SmithySchema returns the schema of the error's shape.
+func (e *InvalidAnnotationName) SmithySchema() *smithy.Schema { return schemas.InvalidAnnotationName }
+
+func (v *InvalidAnnotationName) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.InvalidAnnotationName)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *InvalidAnnotationName) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.InvalidAnnotationName_Message, *v.Message)
+	}
+}
+func (v *InvalidAnnotationName) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.InvalidAnnotationName, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.InvalidAnnotationName_Message:
+			v.Message = new(string)
+			return d.ReadString(schemas.InvalidAnnotationName_Message, v.Message)
+		}
+		return nil
+	})
+}
 
 // Object is archived and inaccessible until restored. Use GetObject to retrieve
 // once restored.
@@ -274,6 +481,51 @@ func (e *InvalidObjectState) ErrorCode() string {
 }
 func (e *InvalidObjectState) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
 
+// SmithySchema returns the schema of the error's shape.
+func (e *InvalidObjectState) SmithySchema() *smithy.Schema { return schemas.InvalidObjectState }
+
+func (v *InvalidObjectState) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.InvalidObjectState)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *InvalidObjectState) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.AccessTier != "" {
+		s.WriteString(schemas.InvalidObjectState_AccessTier, string(v.AccessTier))
+	}
+	if v.Message != nil {
+		s.WriteString(schemas.InvalidObjectState_Message, *v.Message)
+	}
+	if v.StorageClass != "" {
+		s.WriteString(schemas.InvalidObjectState_StorageClass, string(v.StorageClass))
+	}
+}
+func (v *InvalidObjectState) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.InvalidObjectState, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.InvalidObjectState_AccessTier:
+			var ev string
+			if err := d.ReadString(schemas.InvalidObjectState_AccessTier, &ev); err != nil {
+				return err
+			}
+			v.AccessTier = IntelligentTieringAccessTier(ev)
+			return nil
+		case schemas.InvalidObjectState_Message:
+			v.Message = new(string)
+			return d.ReadString(schemas.InvalidObjectState_Message, v.Message)
+		case schemas.InvalidObjectState_StorageClass:
+			var ev string
+			if err := d.ReadString(schemas.InvalidObjectState_StorageClass, &ev); err != nil {
+				return err
+			}
+			v.StorageClass = StorageClass(ev)
+			return nil
+		}
+		return nil
+	})
+}
+
 // The annotation prefix you provided is invalid.
 type InvalidPrefix struct {
 	Message *string
@@ -299,6 +551,31 @@ func (e *InvalidPrefix) ErrorCode() string {
 	return *e.ErrorCodeOverride
 }
 func (e *InvalidPrefix) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+
+// SmithySchema returns the schema of the error's shape.
+func (e *InvalidPrefix) SmithySchema() *smithy.Schema { return schemas.InvalidPrefix }
+
+func (v *InvalidPrefix) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.InvalidPrefix)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *InvalidPrefix) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.InvalidPrefix_Message, *v.Message)
+	}
+}
+func (v *InvalidPrefix) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.InvalidPrefix, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.InvalidPrefix_Message:
+			v.Message = new(string)
+			return d.ReadString(schemas.InvalidPrefix_Message, v.Message)
+		}
+		return nil
+	})
+}
 
 // A parameter or header in your request isn't valid. For details, see the
 // description of this API operation.
@@ -326,6 +603,31 @@ func (e *InvalidRequest) ErrorCode() string {
 	return *e.ErrorCodeOverride
 }
 func (e *InvalidRequest) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+
+// SmithySchema returns the schema of the error's shape.
+func (e *InvalidRequest) SmithySchema() *smithy.Schema { return schemas.InvalidRequest }
+
+func (v *InvalidRequest) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.InvalidRequest)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *InvalidRequest) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.InvalidRequest_Message, *v.Message)
+	}
+}
+func (v *InvalidRequest) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.InvalidRequest, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.InvalidRequest_Message:
+			v.Message = new(string)
+			return d.ReadString(schemas.InvalidRequest_Message, v.Message)
+		}
+		return nil
+	})
+}
 
 //	The write offset value that you specified does not match the current object
 //
@@ -355,6 +657,31 @@ func (e *InvalidWriteOffset) ErrorCode() string {
 }
 func (e *InvalidWriteOffset) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
 
+// SmithySchema returns the schema of the error's shape.
+func (e *InvalidWriteOffset) SmithySchema() *smithy.Schema { return schemas.InvalidWriteOffset }
+
+func (v *InvalidWriteOffset) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.InvalidWriteOffset)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *InvalidWriteOffset) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.InvalidWriteOffset_Message, *v.Message)
+	}
+}
+func (v *InvalidWriteOffset) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.InvalidWriteOffset, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.InvalidWriteOffset_Message:
+			v.Message = new(string)
+			return d.ReadString(schemas.InvalidWriteOffset_Message, v.Message)
+		}
+		return nil
+	})
+}
+
 // The specified annotation does not exist on this object.
 type NoSuchAnnotation struct {
 	Message *string
@@ -380,6 +707,31 @@ func (e *NoSuchAnnotation) ErrorCode() string {
 	return *e.ErrorCodeOverride
 }
 func (e *NoSuchAnnotation) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+
+// SmithySchema returns the schema of the error's shape.
+func (e *NoSuchAnnotation) SmithySchema() *smithy.Schema { return schemas.NoSuchAnnotation }
+
+func (v *NoSuchAnnotation) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.NoSuchAnnotation)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *NoSuchAnnotation) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.NoSuchAnnotation_Message, *v.Message)
+	}
+}
+func (v *NoSuchAnnotation) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.NoSuchAnnotation, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.NoSuchAnnotation_Message:
+			v.Message = new(string)
+			return d.ReadString(schemas.NoSuchAnnotation_Message, v.Message)
+		}
+		return nil
+	})
+}
 
 // The specified bucket does not exist.
 type NoSuchBucket struct {
@@ -407,6 +759,31 @@ func (e *NoSuchBucket) ErrorCode() string {
 }
 func (e *NoSuchBucket) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
 
+// SmithySchema returns the schema of the error's shape.
+func (e *NoSuchBucket) SmithySchema() *smithy.Schema { return schemas.NoSuchBucket }
+
+func (v *NoSuchBucket) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.NoSuchBucket)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *NoSuchBucket) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.NoSuchBucket_Message, *v.Message)
+	}
+}
+func (v *NoSuchBucket) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.NoSuchBucket, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.NoSuchBucket_Message:
+			v.Message = new(string)
+			return d.ReadString(schemas.NoSuchBucket_Message, v.Message)
+		}
+		return nil
+	})
+}
+
 // The specified key does not exist.
 type NoSuchKey struct {
 	Message *string
@@ -432,6 +809,31 @@ func (e *NoSuchKey) ErrorCode() string {
 	return *e.ErrorCodeOverride
 }
 func (e *NoSuchKey) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+
+// SmithySchema returns the schema of the error's shape.
+func (e *NoSuchKey) SmithySchema() *smithy.Schema { return schemas.NoSuchKey }
+
+func (v *NoSuchKey) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.NoSuchKey)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *NoSuchKey) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.NoSuchKey_Message, *v.Message)
+	}
+}
+func (v *NoSuchKey) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.NoSuchKey, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.NoSuchKey_Message:
+			v.Message = new(string)
+			return d.ReadString(schemas.NoSuchKey_Message, v.Message)
+		}
+		return nil
+	})
+}
 
 // The specified multipart upload part does not exist. Either the part has not
 // been uploaded, or the part number exceeds the number of parts in the completed
@@ -461,6 +863,31 @@ func (e *NoSuchPart) ErrorCode() string {
 }
 func (e *NoSuchPart) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
 
+// SmithySchema returns the schema of the error's shape.
+func (e *NoSuchPart) SmithySchema() *smithy.Schema { return schemas.NoSuchPart }
+
+func (v *NoSuchPart) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.NoSuchPart)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *NoSuchPart) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.NoSuchPart_Message, *v.Message)
+	}
+}
+func (v *NoSuchPart) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.NoSuchPart, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.NoSuchPart_Message:
+			v.Message = new(string)
+			return d.ReadString(schemas.NoSuchPart_Message, v.Message)
+		}
+		return nil
+	})
+}
+
 // The specified multipart upload does not exist. The upload ID might be invalid,
 // or the multipart upload might have been aborted or completed.
 type NoSuchUpload struct {
@@ -488,6 +915,31 @@ func (e *NoSuchUpload) ErrorCode() string {
 }
 func (e *NoSuchUpload) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
 
+// SmithySchema returns the schema of the error's shape.
+func (e *NoSuchUpload) SmithySchema() *smithy.Schema { return schemas.NoSuchUpload }
+
+func (v *NoSuchUpload) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.NoSuchUpload)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *NoSuchUpload) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.NoSuchUpload_Message, *v.Message)
+	}
+}
+func (v *NoSuchUpload) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.NoSuchUpload, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.NoSuchUpload_Message:
+			v.Message = new(string)
+			return d.ReadString(schemas.NoSuchUpload_Message, v.Message)
+		}
+		return nil
+	})
+}
+
 // The specified content does not exist.
 type NotFound struct {
 	Message *string
@@ -513,6 +965,31 @@ func (e *NotFound) ErrorCode() string {
 	return *e.ErrorCodeOverride
 }
 func (e *NotFound) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+
+// SmithySchema returns the schema of the error's shape.
+func (e *NotFound) SmithySchema() *smithy.Schema { return schemas.NotFound }
+
+func (v *NotFound) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.NotFound)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *NotFound) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.NotFound_Message, *v.Message)
+	}
+}
+func (v *NotFound) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.NotFound, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.NotFound_Message:
+			v.Message = new(string)
+			return d.ReadString(schemas.NotFound_Message, v.Message)
+		}
+		return nil
+	})
+}
 
 // This action is not allowed against this storage tier.
 type ObjectAlreadyInActiveTierError struct {
@@ -540,6 +1017,33 @@ func (e *ObjectAlreadyInActiveTierError) ErrorCode() string {
 }
 func (e *ObjectAlreadyInActiveTierError) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
 
+// SmithySchema returns the schema of the error's shape.
+func (e *ObjectAlreadyInActiveTierError) SmithySchema() *smithy.Schema {
+	return schemas.ObjectAlreadyInActiveTierError
+}
+
+func (v *ObjectAlreadyInActiveTierError) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ObjectAlreadyInActiveTierError)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ObjectAlreadyInActiveTierError) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.ObjectAlreadyInActiveTierError_Message, *v.Message)
+	}
+}
+func (v *ObjectAlreadyInActiveTierError) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ObjectAlreadyInActiveTierError, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ObjectAlreadyInActiveTierError_Message:
+			v.Message = new(string)
+			return d.ReadString(schemas.ObjectAlreadyInActiveTierError_Message, v.Message)
+		}
+		return nil
+	})
+}
+
 // The source object of the COPY action is not in the active tier and is only
 // stored in Amazon S3 Glacier.
 type ObjectNotInActiveTierError struct {
@@ -566,6 +1070,33 @@ func (e *ObjectNotInActiveTierError) ErrorCode() string {
 	return *e.ErrorCodeOverride
 }
 func (e *ObjectNotInActiveTierError) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+
+// SmithySchema returns the schema of the error's shape.
+func (e *ObjectNotInActiveTierError) SmithySchema() *smithy.Schema {
+	return schemas.ObjectNotInActiveTierError
+}
+
+func (v *ObjectNotInActiveTierError) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.ObjectNotInActiveTierError)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *ObjectNotInActiveTierError) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.ObjectNotInActiveTierError_Message, *v.Message)
+	}
+}
+func (v *ObjectNotInActiveTierError) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.ObjectNotInActiveTierError, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.ObjectNotInActiveTierError_Message:
+			v.Message = new(string)
+			return d.ReadString(schemas.ObjectNotInActiveTierError_Message, v.Message)
+		}
+		return nil
+	})
+}
 
 //	You have attempted to add more parts than the maximum of 10000 that are
 //
@@ -596,6 +1127,31 @@ func (e *TooManyParts) ErrorCode() string {
 }
 func (e *TooManyParts) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
 
+// SmithySchema returns the schema of the error's shape.
+func (e *TooManyParts) SmithySchema() *smithy.Schema { return schemas.TooManyParts }
+
+func (v *TooManyParts) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.TooManyParts)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *TooManyParts) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.TooManyParts_Message, *v.Message)
+	}
+}
+func (v *TooManyParts) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.TooManyParts, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.TooManyParts_Message:
+			v.Message = new(string)
+			return d.ReadString(schemas.TooManyParts_Message, v.Message)
+		}
+		return nil
+	})
+}
+
 // The annotation payload is not valid UTF-8 encoded text.
 type UnsupportedMediaType struct {
 	Message *string
@@ -621,3 +1177,28 @@ func (e *UnsupportedMediaType) ErrorCode() string {
 	return *e.ErrorCodeOverride
 }
 func (e *UnsupportedMediaType) ErrorFault() smithy.ErrorFault { return smithy.FaultClient }
+
+// SmithySchema returns the schema of the error's shape.
+func (e *UnsupportedMediaType) SmithySchema() *smithy.Schema { return schemas.UnsupportedMediaType }
+
+func (v *UnsupportedMediaType) Serialize(s smithy.ShapeSerializer) {
+	s.WriteStruct(schemas.UnsupportedMediaType)
+	v.SerializeMembers(s)
+	s.CloseStruct()
+}
+
+func (v *UnsupportedMediaType) SerializeMembers(s smithy.ShapeSerializer) {
+	if v.Message != nil {
+		s.WriteString(schemas.UnsupportedMediaType_Message, *v.Message)
+	}
+}
+func (v *UnsupportedMediaType) Deserialize(d smithy.ShapeDeserializer) error {
+	return smithy.ReadStruct(d, schemas.UnsupportedMediaType, func(s *smithy.Schema) error {
+		switch s {
+		case schemas.UnsupportedMediaType_Message:
+			v.Message = new(string)
+			return d.ReadString(schemas.UnsupportedMediaType_Message, v.Message)
+		}
+		return nil
+	})
+}
